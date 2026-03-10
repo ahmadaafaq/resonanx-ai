@@ -44,6 +44,7 @@ with image.imports():
     from pathlib import Path
 
     import torchaudio as ta
+    from chatterbox.mtl_tts import ChatterboxMultilingualTTS
     from chatterbox.tts_turbo import ChatterboxTurboTTS
     from fastapi import (
         Depends,
@@ -78,6 +79,7 @@ with image.imports():
         top_k: int = Field(default=1000, ge=1, le=10000)
         repetition_penalty: float = Field(default=1.2, ge=1.0, le=2.0)
         norm_loudness: bool = Field(default=True)
+        language: str | None = Field(default=None, max_length=10)
 
 
 @app.cls(
@@ -94,7 +96,9 @@ with image.imports():
 class Chatterbox:
     @modal.enter()
     def load_model(self):
-        self.model = ChatterboxTurboTTS.from_pretrained(device="cuda")
+        print("Loading Chatterbox Multilingual model...")
+        self.model = ChatterboxMultilingualTTS.from_pretrained(device="cuda")
+        print("Model loaded successfully.")
 
     @modal.asgi_app()
     def serve(self):
@@ -114,8 +118,10 @@ class Chatterbox:
 
         @web_app.post("/generate", responses={200: {"content": {"audio/wav": {}}}})
         def generate_speech(request: TTSRequest):
+            print(f"Received request: prompt='{request.prompt[:50]}...', voice='{request.voice_key}', lang='{request.language}'")
             voice_path = Path(R2_MOUNT_PATH) / request.voice_key
             if not voice_path.exists():
+                print(f"Error: Voice not found at {voice_path}")
                 raise HTTPException(
                     status_code=400,
                     detail=f"Voice not found at '{request.voice_key}'",
@@ -130,12 +136,15 @@ class Chatterbox:
                     request.top_k,
                     request.repetition_penalty,
                     request.norm_loudness,
+                    request.language,
                 )
+                print("Audio generated successfully.")
                 return StreamingResponse(
                     io.BytesIO(audio_bytes),
                     media_type="audio/wav",
                 )
             except Exception as e:
+                print(f"Generation error: {e}")
                 raise HTTPException(
                     status_code=500,
                     detail=f"Failed to generate audio: {e}",
@@ -153,8 +162,17 @@ class Chatterbox:
         top_k: int = 1000,
         repetition_penalty: float = 1.2,
         norm_loudness: bool = True,
+        language: str | None = None,
     ):
-        wav = self.model.generate(
+        model = self.model
+        
+        # Ensure language is passed if the model supports it
+        kwargs = {}
+        if language:
+            kwargs["language"] = language
+            print(f"Generating with language: {language}")
+
+        wav = model.generate(
             prompt,
             audio_prompt_path=audio_prompt_path,
             temperature=temperature,
@@ -162,10 +180,11 @@ class Chatterbox:
             top_k=top_k,
             repetition_penalty=repetition_penalty,
             norm_loudness=norm_loudness,
+            **kwargs
         )
 
         buffer = io.BytesIO()
-        ta.save(buffer, wav, self.model.sr, format="wav")
+        ta.save(buffer, wav, model.sr, format="wav")
         buffer.seek(0)
         return buffer.read()
 

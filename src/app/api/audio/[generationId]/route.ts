@@ -27,16 +27,31 @@ export async function GET(
   }
 
   const signedUrl = await getSignedAudioUrl(generation.r2ObjectKey);
+
+  // Log for debugging (only in dev)
+  if (process.env.NODE_ENV !== "production") {
+    console.log(`[Playback] Fetching generated audio from R2 for ${generationId}: ${signedUrl}`);
+  }
+
   const audioResponse = await fetch(signedUrl);
 
   if (!audioResponse.ok) {
+    console.error(`[Playback] Failed to fetch generated audio from R2: ${audioResponse.status} ${audioResponse.statusText}`);
     return new Response("Failed to fetch audio", { status: 502 });
   }
 
-  return new Response(audioResponse.body, {
-    headers: {
-      "Content-Type": "audio/wav",
-      "Cache-Control": "private, max-age=3600",
-    },
-  });
+  const contentType =
+    audioResponse.headers.get("content-type") || "audio/wav";
+  const contentLength = audioResponse.headers.get("content-length");
+
+  const headers: Record<string, string> = {
+    "Content-Type": contentType,
+    "Cache-Control": "private, max-age=3600",
+  };
+
+  if (contentLength) {
+    headers["Content-Length"] = contentLength;
+  }
+
+  return new Response(audioResponse.body, { headers });
 };

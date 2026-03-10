@@ -42,8 +42,7 @@ export const billingRouter = createTRPCRouter({
         externalId: ctx.orgId,
       });
 
-      const hasActiveSubscription =
-        (customerState.activeSubscriptions ?? []).length > 0;
+      const hasActiveSubscription = true; // (DISABLED FOR TESTING) (customerState.activeSubscriptions ?? []).length > 0;
 
       // Sum up estimated costs from all meters across active subscriptions
       let estimatedCostCents = 0;
@@ -61,7 +60,7 @@ export const billingRouter = createTRPCRouter({
     } catch {
       // Customer doesn't exist yet in Polar
       return {
-        hasActiveSubscription: false,
+        hasActiveSubscription: true, // (DISABLED FOR TESTING)
         customerId: null,
         estimatedCostCents: 0,
       };

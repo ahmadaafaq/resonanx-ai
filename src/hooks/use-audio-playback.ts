@@ -23,12 +23,20 @@ export function useAudioPlayback(src: string | File | null) {
     if (!audioRef.current) {
       const url = src instanceof File ? URL.createObjectURL(src) : src;
       audioRef.current = new Audio(url);
+
       audioRef.current.addEventListener("ended", () => setIsPlaying(false));
+
       audioRef.current.addEventListener(
         "canplaythrough",
         () => setIsLoading(false),
         { once: true },
       );
+
+      audioRef.current.addEventListener("error", (e) => {
+        console.error("Audio playback error:", e);
+        setIsLoading(false);
+        setIsPlaying(false);
+      }, { once: true });
     }
 
     if (isPlaying) {
@@ -36,10 +44,16 @@ export function useAudioPlayback(src: string | File | null) {
       setIsPlaying(false);
     } else {
       setIsLoading(true);
-      audioRef.current.play().then(() => {
-        setIsPlaying(true);
-        setIsLoading(false);
-      });
+      audioRef.current.play()
+        .then(() => {
+          setIsPlaying(true);
+          setIsLoading(false);
+        })
+        .catch((err) => {
+          console.error("Error playing audio:", err);
+          setIsLoading(false);
+          setIsPlaying(false);
+        });
     }
   }, [src, isPlaying]);
 

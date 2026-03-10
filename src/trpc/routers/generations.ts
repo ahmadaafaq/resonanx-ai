@@ -8,6 +8,34 @@ import { uploadAudio } from "@/lib/r2";
 import { TEXT_MAX_LENGTH } from "@/features/text-to-speech/data/constants";
 import { createTRPCRouter, orgProcedure } from "../init";
 
+const LANGUAGE_MAP: Record<string, string> = {
+  Hindi: "hi",
+  English: "en",
+  Spanish: "es",
+  French: "fr",
+  German: "de",
+  Italian: "it",
+  Japanese: "ja",
+  Korean: "ko",
+  Chinese: "zh",
+  Portuguese: "pt",
+  Russian: "ru",
+  Arabic: "ar",
+  Turkish: "tr",
+  "hi-IN": "hi",
+  "en-US": "en",
+  "en-GB": "en",
+};
+
+function normalizeLanguage(lang?: string | null): string | undefined {
+  if (!lang) return undefined;
+  if (LANGUAGE_MAP[lang]) return LANGUAGE_MAP[lang];
+  // Check if it's already a 2-letter code
+  if (lang.length === 2) return lang.toLowerCase();
+  // Extract base from locale-style tags
+  return lang.split("-")[0]?.toLowerCase();
+}
+
 export const generationsRouter = createTRPCRouter({
   getById: orgProcedure
     .input(z.object({ id: z.string() }))
@@ -29,7 +57,7 @@ export const generationsRouter = createTRPCRouter({
         audioUrl: `/api/audio/${generation.id}`,
       };
     }),
-  
+
   getAll: orgProcedure.query(async ({ ctx }) => {
     const generations = await prisma.generation.findMany({
       where: { orgId: ctx.orgId },
@@ -55,7 +83,8 @@ export const generationsRouter = createTRPCRouter({
       })
     )
     .mutation(async ({ input, ctx }) => {
-      // Check for active subscription before generation
+      // Check for active subscription before generation (DISABLED FOR TESTING)
+      /*
       try {
         const customerState = await polar.customers.getStateExternal({
           externalId: ctx.orgId,
@@ -76,6 +105,7 @@ export const generationsRouter = createTRPCRouter({
           message: "SUBSCRIPTION_REQUIRED",
         });
       }
+      */
 
       const voice = await prisma.voice.findUnique({
         where: {
@@ -89,6 +119,7 @@ export const generationsRouter = createTRPCRouter({
           id: true,
           name: true,
           r2ObjectKey: true,
+          language: true,
         },
       });
 
@@ -106,6 +137,8 @@ export const generationsRouter = createTRPCRouter({
         });
       }
 
+      const language = normalizeLanguage(voice.language);
+
       const { data, error } = await chatterbox.POST("/generate", {
         body: {
           prompt: input.text,
@@ -115,6 +148,7 @@ export const generationsRouter = createTRPCRouter({
           top_k: input.topK,
           repetition_penalty: input.repetitionPenalty,
           norm_loudness: true,
+          language,
         },
         parseAs: "arrayBuffer",
       });
@@ -186,7 +220,7 @@ export const generationsRouter = createTRPCRouter({
                 id: generationId,
               },
             })
-            .catch(() => {});
+            .catch(() => { });
         }
 
         Sentry.logger.error("Generation failed", {

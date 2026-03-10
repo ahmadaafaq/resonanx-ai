@@ -5,7 +5,7 @@
 * Generated from: https://aafaqthecoder--chatterbox-tts-chatterbox-serve.modal.run/openapi.json
 * Generated at: 2026-03-04T03:13:25.712Z
 */
-  export interface paths {
+export interface paths {
     "/generate": {
         parameters: {
             query?: never;
@@ -66,6 +66,8 @@ export interface components {
              * @default true
              */
             norm_loudness: boolean;
+            /** Lang */
+            lang?: string;
         };
         /** ValidationError */
         ValidationError: {

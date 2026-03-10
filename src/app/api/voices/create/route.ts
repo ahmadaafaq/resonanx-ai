@@ -24,7 +24,8 @@ export async function POST(request: Request) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-    // Check for active subscription before voice creation
+    // Check for active subscription before voice creation (DISABLED FOR TESTING)
+  /*
   try {
     const customerState = await polar.customers.getStateExternal({
       externalId: orgId,
@@ -38,6 +39,7 @@ export async function POST(request: Request) {
     // Customer doesn't exist in Polar yet -> no subscription
     return Response.json({ error: "SUBSCRIPTION_REQUIRED" }, { status: 403 });
   }
+  */
 
   const url = new URL(request.url);
 

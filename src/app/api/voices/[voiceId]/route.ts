@@ -36,22 +36,34 @@ export async function GET(
   }
 
   const signedUrl = await getSignedAudioUrl(voice.r2ObjectKey);
+
+  // Log for debugging (only in dev)
+  if (process.env.NODE_ENV !== "production") {
+    console.log(`[Playback] Fetching audio from R2 for voice ${voiceId}: ${signedUrl}`);
+  }
+
   const audioResponse = await fetch(signedUrl);
 
   if (!audioResponse.ok) {
+    console.error(`[Playback] Failed to fetch voice audio from R2: ${audioResponse.status} ${audioResponse.statusText}`);
     return new Response("Failed to fetch voice audio", { status: 502 });
   }
 
-  const contentType = 
+  const contentType =
     audioResponse.headers.get("content-type") || "audio/wav";
+  const contentLength = audioResponse.headers.get("content-length");
 
-  return new Response(audioResponse.body, {
-    headers: {
-      "Content-Type": contentType,
-      "Cache-Control":
-        voice.variant === "SYSTEM"
-          ? "public, max-age=86400"
-          : "private, max-age=3600",
-    },
-  });
+  const headers: Record<string, string> = {
+    "Content-Type": contentType,
+    "Cache-Control":
+      voice.variant === "SYSTEM"
+        ? "public, max-age=86400"
+        : "private, max-age=3600",
+  };
+
+  if (contentLength) {
+    headers["Content-Length"] = contentLength;
+  }
+
+  return new Response(audioResponse.body, { headers });
 };
