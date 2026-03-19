@@ -86,6 +86,30 @@ const PROMPT_SUGGESTIONS: {
         "नमस्कार, आज की मुख्य खबरों में आपका स्वागत है। शहर में नए टेक पार्क का उद्घाटन हुआ है, जिससे हज़ारों लोगों को रोज़गार मिलने की उम्मीद है।",
       icon: Podcast,
     },
+    {
+      label: "Hinglish: Casual baat cheet",
+      prompt:
+        "यार, आज का दिन एकदम मस्त था! ऑफिस में सब ठीक था, लंच पे बिरयानी थी, और शाम को friends के साथ coffee पीने गई। Life में छोटी छोटी खुशियां ही तो होती हैं, है ना?",
+      icon: Smile,
+    },
+    {
+      label: "Hinglish: Motivational speech",
+      prompt:
+        "दोस्तों, life में बहुत सारी मुश्किलें आती हैं, लेकिन याद रखो — हर problem का solution होता है। हार मत मानो। एक बार और try करो, क्योंकि success वही पाता है जो रुकता नहीं। You got this!",
+      icon: Mic,
+    },
+    {
+      label: "Hinglish: Funny joke",
+      prompt:
+        "एक बार एक बंदा doctor के पास गया और बोला, डॉक्टर साहब मुझे नींद नहीं आती। Doctor ने कहा, क्या problem है? बंदा बोला, रात को मुझे लगता है कोई मुझे देख रहा है। Doctor ने बोला, कौन? बंदा बोला, मेरी बीवी!",
+      icon: Smile,
+    },
+    {
+      label: "Hinglish: Product pitch",
+      prompt:
+        "क्या आप भी अपनी skin care से frustrated हैं? अब tension मत लो! Introducing GlowUp Serum — एक bottle में पूरा solution। सिर्फ 7 दिन में results देखोगे, guarantee के साथ। Order करो आज ही और पाओ flat 30% off!",
+      icon: Mic,
+    },
   ];
 
 export function PromptSuggestions({

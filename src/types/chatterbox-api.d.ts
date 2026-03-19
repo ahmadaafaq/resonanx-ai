@@ -42,32 +42,40 @@ export interface components {
             /** Voice Key */
             voice_key: string;
             /**
+             * Language ID (required) - ISO 639-1 code e.g. "en", "hi", "es"
+             * @default "en"
+             */
+            language_id: string;
+            /**
              * Temperature
              * @default 0.8
              */
             temperature: number;
             /**
-             * Top P
-             * @default 0.95
+             * Exaggeration - controls expressiveness
+             * @default 0.5
              */
-            top_p: number;
+            exaggeration: number;
             /**
-             * Top K
-             * @default 1000
+             * CFG Weight - controls pacing/guidance
+             * @default 0.5
              */
-            top_k: number;
+            cfg_weight: number;
+            /**
+             * Top P
+             * @default 1.0
+             */
+            top_p?: number;
             /**
              * Repetition Penalty
-             * @default 1.2
+             * @default 2.0
              */
-            repetition_penalty: number;
+            repetition_penalty?: number;
             /**
-             * Norm Loudness
-             * @default true
+             * Min P
+             * @default 0.05
              */
-            norm_loudness: boolean;
-            /** Lang */
-            lang?: string;
+            min_p?: number;
         };
         /** ValidationError */
         ValidationError: {

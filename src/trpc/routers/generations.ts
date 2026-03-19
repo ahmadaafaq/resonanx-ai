@@ -77,9 +77,8 @@ export const generationsRouter = createTRPCRouter({
         text: z.string().min(1).max(TEXT_MAX_LENGTH),
         voiceId: z.string().min(1),
         temperature: z.number().min(0).max(2).default(0.8),
-        topP: z.number().min(0).max(1).default(0.95),
-        topK: z.number().min(1).max(10000).default(1000),
-        repetitionPenalty: z.number().min(1).max(2).default(1.2),
+        exaggeration: z.number().min(0).max(1).default(0.5),
+        cfgWeight: z.number().min(0).max(1).default(0.5),
       })
     )
     .mutation(async ({ input, ctx }) => {
@@ -139,16 +138,20 @@ export const generationsRouter = createTRPCRouter({
 
       const language = normalizeLanguage(voice.language);
 
-      const { data, error } = await chatterbox.POST("/generate", {
+      console.log("[Chatterbox] Sending request:", {
+        voice_key: voice.r2ObjectKey,
+        language,
+        textLength: input.text.length,
+      });
+
+      const { data, error, response } = await chatterbox.POST("/generate", {
         body: {
           prompt: input.text,
           voice_key: voice.r2ObjectKey,
+          language_id: language ?? "en",
           temperature: input.temperature,
-          top_p: input.topP,
-          top_k: input.topK,
-          repetition_penalty: input.repetitionPenalty,
-          norm_loudness: true,
-          language,
+          exaggeration: input.exaggeration,
+          cfg_weight: input.cfgWeight,
         },
         parseAs: "arrayBuffer",
       });
@@ -160,6 +163,25 @@ export const generationsRouter = createTRPCRouter({
       });
 
       if (error) {
+        // Log the actual chatterbox error for debugging
+        let errorDetail: unknown = error;
+        try {
+          const text = await response.text();
+          errorDetail = text;
+        } catch {
+          // fallback to raw error
+        }
+        console.error("[Chatterbox] Generation error:", {
+          status: response.status,
+          voiceKey: voice.r2ObjectKey,
+          error: errorDetail,
+        });
+        Sentry.logger.error("Chatterbox generation failed", {
+          orgId: ctx.orgId,
+          voiceId: input.voiceId,
+          status: response.status,
+          error: String(errorDetail),
+        });
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
           message: "Failed to generate audio",
@@ -185,9 +207,10 @@ export const generationsRouter = createTRPCRouter({
             voiceName: voice.name,
             voiceId: voice.id,
             temperature: input.temperature,
-            topP: input.topP,
-            topK: input.topK,
-            repetitionPenalty: input.repetitionPenalty,
+            // Legacy fields kept in DB for historical records; no longer sent to multilingual model
+            topP: 0.95,
+            topK: 1000,
+            repetitionPenalty: 1.2,
           },
           select: {
             id: true,
